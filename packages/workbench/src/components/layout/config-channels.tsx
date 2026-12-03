@@ -19,7 +19,7 @@ export function ConfigChannels({ signal }: { signal: AbortSignal }) {
     const selectedChannel = channels.find((channel) => channel.id === requestedSelection.channelId) ?? channels[0];
     const groupId = selectedChannel?.groups.find((group) => group.id === requestedSelection.groupId)?.id ?? selectedChannel?.groups[0]?.id;
     // 只有当前渠道真正有了模型才切到分组与模型列表；名称、地址、密钥的变化都留在赞助商视图。
-    const newChannel = Boolean(selectedChannel && !selectedChannel.groups.some((group) => group.models.length));
+    const newChannel = Boolean(channelSponsors.length && selectedChannel && !selectedChannel.groups.some((group) => group.models.length));
     const saveChannels = (next: ModelChannel[]) => {
         if (signal.aborted) return;
         void updateChannels(next).catch(() => {
