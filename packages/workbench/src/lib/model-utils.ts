@@ -1,8 +1,8 @@
 import type { ModelCapability } from "@infinite-canvas/shared/models";
 
-const VIDEO_KEYWORDS = ["video", "sora", "veo", "kling", "hailuo", "seedance", "vidu", "runway", "luma", "pixverse", "gemini-omni", "即梦", "可灵", "海螺"];
+const VIDEO_KEYWORDS = ["video", "sora", "veo", "kling", "hailuo", "seedance", "seadanco", "magi-2", "yj-msd", "yj-h3", "vidu", "runway", "luma", "pixverse", "gemini-omni", "即梦", "可灵", "海螺"];
 const AUDIO_KEYWORDS = ["audio", "tts", "speech", "voice", "music", "sound", "suno", "lyria"];
-const IMAGE_KEYWORDS = ["seedream", "gpt-image", "image", "dall-e", "dalle", "imagen", "flux", "sdxl", "stable-diffusion", "midjourney", "t2i", "i2i", "nano-banana", "nano_banana", "nano banana", "nanobanana"];
+const IMAGE_KEYWORDS = ["seedream", "gpt-image", "image", "dall-e", "dalle", "imagen", "flux", "sdxl", "stable-diffusion", "midjourney", "t2i", "i2i", "nano-banana", "nano_banana", "nano banana", "nanobanana", "gemini-3.1-pro-preview"];
 
 /**
  * 按名称预选新增模型的用途，保存后的用途由用户选择决定。
@@ -12,7 +12,7 @@ export function guessCapability(name: string): ModelCapability {
     if (VIDEO_KEYWORDS.some((keyword) => value.includes(keyword))) return "video";
     if (AUDIO_KEYWORDS.some((keyword) => value.includes(keyword))) return "audio";
     if (IMAGE_KEYWORDS.some((keyword) => value.includes(keyword))) return "image";
-    if (/(?:^|[\/_-])wanx?\d/.test(value)) return "video";
+    if (/(?:^|[\/_-])wanx?[-_]?\d/.test(value)) return "video";
     return "text";
 }
 
@@ -22,7 +22,8 @@ export function guessCapability(name: string): ModelCapability {
 export function defaultCallScriptId(name: string, capability: ModelCapability) {
     if (capability === "image" && /gemini|nano[-_ ]?banana/i.test(name)) return "gemini-image";
     if (capability === "image" && /grok.*image/i.test(name)) return "grok-image";
-    if (capability === "video" && /grok.*video/i.test(name)) return "grok-video-generations";
+    if (capability === "video") return "yuntu-video";
+    if (capability === "text") return "openai-chat-text";
     if (capability === "audio") return "openai-chat-audio";
     return `openai-${capability}`;
 }

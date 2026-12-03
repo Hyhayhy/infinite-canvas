@@ -885,6 +885,95 @@ for (const response of [{ status: "expired" }, { status: "done", video: { url: v
     });
 }
 
+fixtures.push({
+    id: "yuntu-video",
+    cases: [
+        {
+            name: "文生视频发送 JSON 请求体",
+            steps: [{
+                method: "post",
+                url: root + "/v1/videos",
+                headers: bearer,
+                data: { model: "test-model", prompt: "测试提示词", seconds: 6, size: "1280x720", ratio: "16:9", resolution: "720p", generate_audio: true },
+                response: { id: "task-1" },
+            }],
+            result: { id: "task-1" },
+        },
+        {
+            name: "首尾帧传入 first_frame 与 last_frame",
+            input: { images: [imageUrl, lastImageUrl] },
+            steps: [{
+                method: "post",
+                url: root + "/v1/videos",
+                headers: bearer,
+                data: {
+                    model: "test-model",
+                    prompt: "测试提示词",
+                    seconds: 6,
+                    size: "1280x720",
+                    ratio: "16:9",
+                    resolution: "720p",
+                    generate_audio: true,
+                    first_frame: { image_url: imageUrl },
+                    last_frame: { image_url: lastImageUrl },
+                },
+                response: { id: "task-1" },
+            }],
+            result: { id: "task-1" },
+        },
+        {
+            name: "参考模式携带图片、视频与音频公网链接",
+            input: { images: [imageUrl], videos: [videoUrl], audios: [audioUrl], options: { mode: "reference" } },
+            steps: [{
+                method: "post",
+                url: root + "/v1/videos",
+                headers: bearer,
+                data: {
+                    model: "test-model",
+                    prompt: "测试提示词",
+                    seconds: 6,
+                    size: "1280x720",
+                    ratio: "16:9",
+                    resolution: "720p",
+                    generate_audio: true,
+                    reference_images: [{ image_url: imageUrl }],
+                    reference_videos: [{ video_url: videoUrl }],
+                    reference_audios: [{ audio_url: audioUrl }],
+                },
+                response: { task_id: "task-1" },
+            }],
+            result: { id: "task-1" },
+        },
+        {
+            name: "进行中返回 pending",
+            input: { taskId: "task-1" },
+            steps: [{ method: "get", url: root + "/v1/videos/task-1", headers: bearer, response: { status: "in_progress" } }],
+            result: { status: "pending" },
+        },
+        {
+            name: "完成且包含直链直接返回结果 URL",
+            input: { taskId: "task-1" },
+            steps: [{ method: "get", url: root + "/v1/videos/task-1", headers: bearer, response: { status: "completed", url: videoUrl } }],
+            result: { status: "completed", result: { url: videoUrl } },
+        },
+        {
+            name: "完成但无直链时回退 /content 下载视频流",
+            input: { taskId: "task-1" },
+            steps: [
+                { method: "get", url: root + "/v1/videos/task-1", headers: bearer, response: { status: "completed" } },
+                { method: "get", url: root + "/v1/videos/task-1/content", headers: bearer, responseType: "blob", response: videoBlob },
+            ],
+            result: { status: "completed", result: videoBlob },
+        },
+        {
+            name: "失败透传错误信息",
+            input: { taskId: "task-1" },
+            steps: [{ method: "get", url: root + "/v1/videos/task-1", headers: bearer, response: { status: "failed", error: { message: "生成失败" } } }],
+            result: { status: "failed", message: "生成失败" },
+        },
+    ],
+});
+
 test("每个内置脚本都有独立输入输出样例，且 ID 不重复", () => {
     const actual = builtinCallScripts.map((script) => script.id).sort();
     const covered = fixtures.map((fixture) => fixture.id).sort();

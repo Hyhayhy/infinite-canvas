@@ -60,7 +60,16 @@ export const defaultConfig: AiConfig = {
     channelMode: "local",
     baseUrl: OPENAI_BASE_URL,
     apiKey: "",
-    channels: [{ id: "default", name: "默认渠道", baseUrl: "", groups: [] }],
+    channels: [
+        {
+            id: "default",
+            name: "YuntuAPI",
+            baseUrl: "https://yuntuapi.com",
+            groups: [
+                { id: "yuntu-default", name: "默认分组", apiKey: "", hasApiKey: false, models: [] },
+            ],
+        },
+    ],
     model: "",
     imageModel: "",
     videoModel: "",
@@ -315,6 +324,39 @@ async function importChannelFromUrl() {
     const channel = existing ?? createModelChannel({ name: host.at(-2) ?? host[0], baseUrl });
     const group = createModelGroup({ name: `分组 ${channel.groups.length + 1}`, apiKey: apiKey ?? "", hasApiKey: Boolean(apiKey) });
     const next = { ...channel, groups: [...channel.groups, group] };
+    void updateChannels(existing ? current.map((item) => item === existing ? next : item) : [...current, next]);
+    useConfigStore.setState({ isConfigOpen: true, configSelection: { tab: "builtin:channels", channelId: channel.id, groupId: group.id }, autoFetchGroupId: apiKey ? group.id : null });
+}
+
+/** 从宿主页面通过 postMessage 导入渠道与 API Key（不经 URL 传参）。 */
+export function importChannelFromHost(options: { baseUrl: string; apiKey?: string; channelName?: string; groupName?: string }) {
+    const baseUrl = options.baseUrl.trim().replace(/\/+$/, "");
+    const apiKey = options.apiKey?.trim() ?? "";
+    if (!baseUrl) return;
+    let host: string[];
+    try {
+        host = new URL(baseUrl).hostname.split(".");
+    } catch {
+        toast.error("渠道服务地址无效，需要以 http:// 或 https:// 开头。", workbenchMessageOptions.error);
+        return;
+    }
+    const current = useConfigStore.getState().config.channels;
+    const existing = current.find((item) => item.baseUrl.replace(/\/+$/, "") === baseUrl);
+    const sameKey = apiKey ? existing?.groups.find((item) => item.apiKey === apiKey) : undefined;
+    if (existing && (!apiKey || sameKey)) {
+        useConfigStore.setState({ isConfigOpen: true, configSelection: { tab: "builtin:channels", channelId: existing.id, groupId: sameKey?.id ?? existing.groups[0]?.id } });
+        return;
+    }
+    const channel = existing ?? createModelChannel({ name: options.channelName?.trim() || host.at(-2) || host[0], baseUrl });
+    const emptySingle = existing && existing.groups.length === 1 && !existing.groups[0].apiKey && !existing.groups[0].hasApiKey && existing.groups[0].models.length === 0
+        ? existing.groups[0]
+        : null;
+    const group = emptySingle
+        ? createModelGroup({ ...emptySingle, name: options.groupName?.trim() || emptySingle.name, apiKey, hasApiKey: Boolean(apiKey) })
+        : createModelGroup({ name: options.groupName?.trim() || `分组 ${channel.groups.length + 1}`, apiKey, hasApiKey: Boolean(apiKey) });
+    const next = emptySingle
+        ? { ...channel, groups: [group] }
+        : { ...channel, groups: [...channel.groups, group] };
     void updateChannels(existing ? current.map((item) => item === existing ? next : item) : [...current, next]);
     useConfigStore.setState({ isConfigOpen: true, configSelection: { tab: "builtin:channels", channelId: channel.id, groupId: group.id }, autoFetchGroupId: apiKey ? group.id : null });
 }
